@@ -1,0 +1,27 @@
+name: CloudSim Plus
+on:
+  workflow_dispatch:
+  push:
+    paths: ['src/**', 'pom.xml', 'verify.py', '.github/workflows/experiment.yml']
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Maven build
+        run: mvn -B -q clean package
+      - name: Run 90 CloudSim simulations
+        run: java -jar target/proje31.jar target/replay
+      - name: Validate results and compare with reference
+        run: |
+          python3 verify.py target/replay
+          diff --strip-trailing-cr results/runs.csv target/replay/runs.csv
+          diff --strip-trailing-cr results/plans.csv target/replay/plans.csv
+          echo "90 simulations verified against both reference files." >> "$GITHUB_STEP_SUMMARY"
